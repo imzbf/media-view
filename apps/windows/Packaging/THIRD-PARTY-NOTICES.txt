@@ -1,0 +1,9 @@
+MediaView for Windows (native edition)
+
+nlohmann/json 3.12.0, Copyright (c) 2013-2025 Niels Lohmann.
+Distributed under the MIT License. See licenses/nlohmann-json.txt.
+Vendored json.hpp SHA-256: aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63
+
+Image and video support uses Windows system components and installed codecs.
+Optional system codec extensions are obtained separately by the user.
+This distribution contains no .NET, VLC, FFmpeg, ImageMagick, or codec download bootstrapper.

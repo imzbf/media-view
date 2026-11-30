@@ -1,0 +1,144 @@
+{
+  "generator": "Scripts/FixtureGenerator",
+  "fixtureEncoder": "ffmpeg.exe with libx265 (fixture creation only)",
+  "license": "CC0-1.0: synthetic test media generated for MediaView",
+  "images": {
+    "sourceWidth": 160,
+    "sourceHeight": 96,
+    "exifOrientations": [
+      {
+        "file": "orientation-1.jpg",
+        "orientation": 1,
+        "width": 160,
+        "height": 96
+      },
+      {
+        "file": "orientation-2.jpg",
+        "orientation": 2,
+        "width": 160,
+        "height": 96
+      },
+      {
+        "file": "orientation-3.jpg",
+        "orientation": 3,
+        "width": 160,
+        "height": 96
+      },
+      {
+        "file": "orientation-4.jpg",
+        "orientation": 4,
+        "width": 160,
+        "height": 96
+      },
+      {
+        "file": "orientation-5.jpg",
+        "orientation": 5,
+        "width": 96,
+        "height": 160
+      },
+      {
+        "file": "orientation-6.jpg",
+        "orientation": 6,
+        "width": 96,
+        "height": 160
+      },
+      {
+        "file": "orientation-7.jpg",
+        "orientation": 7,
+        "width": 96,
+        "height": 160
+      },
+      {
+        "file": "orientation-8.jpg",
+        "orientation": 8,
+        "width": 96,
+        "height": 160
+      }
+    ]
+  },
+  "videos": [
+    "audio-only.mp4",
+    "damaged.mp4",
+    "h264-audio.mp4",
+    "hevc.mp4",
+    "rotated.mov"
+  ],
+  "files": [
+    {
+      "name": "audio-only.mp4",
+      "sha256": "30e26e19fba4945122d06385b50e843df9fe3d17e0053751d7f7551cae0cc25a"
+    },
+    {
+      "name": "damaged.mp4",
+      "sha256": "17e88db187afd62c16e5debf3e6527cd006bc012bc90b51a810cd80c2d511f43"
+    },
+    {
+      "name": "h264-audio.mp4",
+      "sha256": "2255bb17fbf079e0c011e5ba6c9aa50bbe4ff995d77f19650dc92c974d72f620"
+    },
+    {
+      "name": "hevc.mp4",
+      "sha256": "10d4cdfe48f71dc20b6bb7e2eb7c331bdcee053cb23fdb0b62a6f6c1812d3b36"
+    },
+    {
+      "name": "orientation-1.jpg",
+      "sha256": "53ba0b89b8a10ba5cd2f68851d1236353d1b6cf42600bf9c9844f035da09b430"
+    },
+    {
+      "name": "orientation-2.jpg",
+      "sha256": "944500bb5c24f3641abd63a3dba9de11ff805ca4c9c17324834c9a4078d8ecb4"
+    },
+    {
+      "name": "orientation-3.jpg",
+      "sha256": "82ae7dc1470aafdcf70b9f0d5095d9af3f854c29374b53859e4d3d118fb8bdb1"
+    },
+    {
+      "name": "orientation-4.jpg",
+      "sha256": "486ac81bb116718def68213387aae2985a62f3136fb1bdfb58173d1f9eecb871"
+    },
+    {
+      "name": "orientation-5.jpg",
+      "sha256": "705c513016dd92e5ef54759155fd910e4a7e270795c396926172d8612fd66174"
+    },
+    {
+      "name": "orientation-6.jpg",
+      "sha256": "5450cffc37f3fc85cfa258e0086da6da3d798c1b700836459aadbc50bc021dad"
+    },
+    {
+      "name": "orientation-7.jpg",
+      "sha256": "13b11a6ea2d178eda2725886d0e291ad2debaae1abf776879ccbff4c59e92848"
+    },
+    {
+      "name": "orientation-8.jpg",
+      "sha256": "3f0df6e2c50b6d4254df55be465718ad834f061f8706bebc2148583db760b231"
+    },
+    {
+      "name": "quadrants.jpg",
+      "sha256": "2ead2c54ff4029fab32f60a105711f9b194c770ed7a1fa9cf70427afb79f8fe0"
+    },
+    {
+      "name": "quadrants.png",
+      "sha256": "144b2a36727ae43ffddc0d6963fb8f5e297473c2a1307ba910a64a649bef2b91"
+    },
+    {
+      "name": "quadrants.tiff",
+      "sha256": "4ac8209a6519c469ed39e2c670c64042b201608eeed3e5be8922366aa6e6bd40"
+    },
+    {
+      "name": "quadrants.webp",
+      "sha256": "ecf50e58bbc89da8a645dbf7237bf61e4e81bde6a81605df729a52c078c3e069"
+    },
+    {
+      "name": "rotated.mov",
+      "sha256": "b145ac89ffda31e7c98a7fb9c8805a517a3434aee8f7db8accdb467185932a2d"
+    },
+    {
+      "name": "sixteen-bit.tiff",
+      "sha256": "4ac8209a6519c469ed39e2c670c64042b201608eeed3e5be8922366aa6e6bd40"
+    },
+    {
+      "name": "transparent.png",
+      "sha256": "b0b7f8d9cd2b4eab09c05122a6b751365135ea9b0d842bc686ccc291a5fb3551"
+    }
+  ]
+}

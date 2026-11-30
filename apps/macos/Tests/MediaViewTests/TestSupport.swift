@@ -2,15 +2,15 @@ import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 import Testing
+import MediaViewFixtures
 @testable import MediaView
 
 class FixtureTestCase {
     let fixtureDirectory: URL
 
     init() throws {
-        let project = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        fixtureDirectory = project.appendingPathComponent(".build/test-fixtures/\(UUID().uuidString)")
+        fixtureDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MediaView-tests/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: fixtureDirectory, withIntermediateDirectories: true)
     }
 
@@ -71,7 +71,7 @@ class FixtureTestCase {
 }
 
 func gifFixture(_ name: String = "disposal") throws -> URL {
-    try #require(Bundle.module.url(forResource: name, withExtension: "gif", subdirectory: "Fixtures"))
+    try #require(MediaViewFixtures.bundle.url(forResource: name, withExtension: "gif", subdirectory: "Fixtures"))
 }
 
 /// 转为固定 RGBA 顺序检查颜色和透明度，避免依赖 ImageIO 返回的像素排布。

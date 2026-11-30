@@ -1,0 +1,3 @@
+# Preserve checksum-verified dependencies and media fixtures byte for byte.
+apps/windows/third_party/** -text
+shared/test-support/Fixtures/** -text

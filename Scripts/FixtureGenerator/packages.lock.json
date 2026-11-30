@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "Magick.NET-Q16-x64": {
+        "type": "Direct",
+        "requested": "[15.1.1, )",
+        "resolved": "15.1.1",
+        "contentHash": "da1iqeoyC5KlRODAixIfU9Yx0aWTVr4CQsz26vRvbypAUb2FYkPmXmSBIElA5RfLGu1QgJYuXq+rltvzhKas8w==",
+        "dependencies": {
+          "Magick.NET.Core": "15.1.1"
+        }
+      },
+      "Magick.NET.Core": {
+        "type": "Transitive",
+        "resolved": "15.1.1",
+        "contentHash": "Jb8ph4BtzabDb9PRjXy1bWJVVZIelcOA1WicWzYgHhHeyzaKXbRgYdEq3DBQmFQgT/tw65oiyVTDee+SN1hX4Q=="
+      }
+    }
+  }
+}

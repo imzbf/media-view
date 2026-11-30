@@ -2,6 +2,7 @@ import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 import Testing
+import MediaViewFixtures
 @testable import MediaView
 
 @Suite(.serialized)
@@ -30,7 +31,7 @@ final class ImageDecoderTests: FixtureTestCase {
 
     @Test
     func testWebPDecode() async throws {
-        let url = try #require(Bundle.module.url(forResource: "tiny", withExtension: "webp", subdirectory: "Fixtures"))
+        let url = try #require(MediaViewFixtures.bundle.url(forResource: "tiny", withExtension: "webp", subdirectory: "Fixtures"))
         let decoded = try await ImageDecoder().load(url, quality: .original)
         #expect(decoded.image.width == 1)
         #expect(decoded.image.height == 1)
@@ -80,7 +81,7 @@ final class ImageDecoderTests: FixtureTestCase {
     @Test(.enabled(if: (CGImageSourceCopyTypeIdentifiers() as! [String]).contains("com.adobe.raw-image"),
                    "This system does not advertise DNG decoding"))
     func testLinearDNGDecode() async throws {
-        let url = try #require(Bundle.module.url(forResource: "linear", withExtension: "dng", subdirectory: "Fixtures"))
+        let url = try #require(MediaViewFixtures.bundle.url(forResource: "linear", withExtension: "dng", subdirectory: "Fixtures"))
         #expect(MediaFileTypes.kind(for: url) == .image)
         let decoded = try await ImageDecoder().load(url, quality: .screen(maxPixelDimension: 128))
         #expect(decoded.pixelSize == CGSize(width: 256, height: 192))

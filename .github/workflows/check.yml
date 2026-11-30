@@ -1,0 +1,37 @@
+name: Check MediaView
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  release-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node --test .github/scripts/*.test.cjs
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+      - run: ./Scripts/test.sh
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test Windows
+        shell: pwsh
+        run: ./Scripts/test-windows.ps1
+      - name: Package native application
+        shell: pwsh
+        run: ./Scripts/build-windows.ps1 -Version 1.1.0 -SkipTests
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-test-results
+          path: build/TestResults
+          if-no-files-found: ignore

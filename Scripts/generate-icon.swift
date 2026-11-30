@@ -3,7 +3,7 @@ import AppKit
 import ImageIO
 
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-let sourceURL = root.appendingPathComponent("icon.png")
+let sourceURL = root.appendingPathComponent("shared/assets/icon.png")
 guard let sourceData = try? Data(contentsOf: sourceURL),
       let source = CGImageSourceCreateWithData(sourceData as CFData, nil),
       CGImageSourceGetType(source) as String? == "public.png",
@@ -42,8 +42,8 @@ for size in [16, 32, 128, 256, 512] {
 }
 let process = Process()
 process.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
-process.arguments = ["-c", "icns", "-o", root.appendingPathComponent("Packaging/AppIcon.icns").path, iconset.path]
+process.arguments = ["-c", "icns", "-o", root.appendingPathComponent("apps/macos/Packaging/AppIcon.icns").path, iconset.path]
 try process.run()
 process.waitUntilExit()
 guard process.terminationStatus == 0 else { exit(process.terminationStatus) }
-print("Generated Packaging/AppIcon.icns from icon.png")
+print("Generated apps/macos/Packaging/AppIcon.icns from shared/assets/icon.png")

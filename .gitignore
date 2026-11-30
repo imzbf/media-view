@@ -1,8 +1,17 @@
 .build/
 .swiftpm/
 build/
+.tools/
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
 .DS_Store
 *.xcuserstate
+
+# Keep working notes and validation reports local.
+*.md
+!/README.md
 
 AGENTS.md
 AGENTS.local.md

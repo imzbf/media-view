@@ -1,4 +1,4 @@
-name: Release macOS installers
+name: Release MediaView installers
 
 on:
   push:
@@ -24,13 +24,14 @@ jobs:
     outputs:
       version: ${{ steps.target.outputs.version }}
       commit: ${{ steps.target.outputs.commit }}
+      windows: ${{ steps.manifest.outputs.windows }}
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Test release automation
-        run: node --test .github/scripts/release.test.cjs
+        run: node --test .github/scripts/*.test.cjs
       - name: Resolve stable release tag
         id: target
         uses: actions/github-script@v8
@@ -49,6 +50,15 @@ jobs:
           ref: ${{ steps.target.outputs.commit }}
           path: release-source
           persist-credentials: false
+      - name: Read tagged artifact manifest
+        id: manifest
+        if: steps.target.outputs.version != ''
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { readManifest } = require('./.github/scripts/release.cjs')
+            const manifest = await readManifest('release-source')
+            core.setOutput('windows', manifest !== null ? 'true' : 'false')
       - name: Test tagged application
         if: steps.target.outputs.version != ''
         working-directory: release-source
@@ -73,14 +83,40 @@ jobs:
         run: ./Scripts/build-dmg.sh --arch "$ARCH" --version "$VERSION" --build-number "$GITHUB_RUN_NUMBER"
       - uses: actions/upload-artifact@v7
         with:
-          name: dmg-${{ matrix.arch }}
+          name: release-macos-${{ matrix.arch }}
           path: build/release/MediaView-${{ needs.test.outputs.version }}-${{ matrix.arch }}.dmg
           if-no-files-found: error
           compression-level: 0
           overwrite: true
 
+  build_windows:
+    needs: test
+    if: needs.test.outputs.windows == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.test.outputs.commit }}
+          persist-credentials: false
+      - name: Build, test and package Windows x64
+        shell: pwsh
+        run: ./Scripts/build-windows.ps1 -Version '${{ needs.test.outputs.version }}'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows-x64
+          path: |
+            build/release/MediaView-${{ needs.test.outputs.version }}-windows-x64.zip
+            build/release/MediaView-${{ needs.test.outputs.version }}-windows-x64-setup.exe
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
   publish:
-    needs: [test, build]
+    needs: [test, build, build_windows]
+    if: >-
+      always() && needs.test.result == 'success' && needs.build.result == 'success' &&
+      ((needs.test.outputs.windows == 'true' && needs.build_windows.result == 'success') ||
+       (needs.test.outputs.windows == 'false' && needs.build_windows.result == 'skipped'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -89,18 +125,24 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.test.outputs.commit }}
+          path: release-source
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          pattern: dmg-*
+          pattern: release-*
           merge-multiple: true
-          path: ${{ runner.temp }}/release-dmgs
+          path: ${{ runner.temp }}/release-assets
           digest-mismatch: error
       - name: Verify assets on draft and publish
         uses: actions/github-script@v8
         env:
-          DMG_DIR: ${{ runner.temp }}/release-dmgs
+          ASSET_DIR: ${{ runner.temp }}/release-assets
           RELEASE_COMMIT: ${{ needs.test.outputs.commit }}
         with:
           script: |
-            const { publishRelease } = require('./.github/scripts/release.cjs')
-            core.info(await publishRelease({ github, context, commit: process.env.RELEASE_COMMIT, directory: process.env.DMG_DIR }))
+            const { publishRelease, readManifest } = require('./.github/scripts/release.cjs')
+            const manifest = await readManifest('release-source')
+            core.info(await publishRelease({ github, context, commit: process.env.RELEASE_COMMIT, directory: process.env.ASSET_DIR, manifest }))

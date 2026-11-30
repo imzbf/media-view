@@ -41,7 +41,7 @@ case "$BUILD_ARCH" in
     arm64|x86_64) ARCHS=("$BUILD_ARCH"); OUTPUT_DIR="$PROJECT_ROOT/build/$BUILD_ARCH" ;;
     *) echo "Unsupported architecture: $BUILD_ARCH (expected universal, arm64 or x86_64)." >&2; exit 2 ;;
 esac
-INFO_PLIST="$PROJECT_ROOT/Packaging/Info.plist"
+INFO_PLIST="$PROJECT_ROOT/apps/macos/Packaging/Info.plist"
 PRODUCT="$(plutil -extract CFBundleExecutable raw -o - "$INFO_PLIST")"
 APP_OUTPUT="${APP_OUTPUT:-$OUTPUT_DIR/$PRODUCT.app}"
 [[ "$APP_OUTPUT" == /* ]] || APP_OUTPUT="$PWD/$APP_OUTPUT"
@@ -83,7 +83,7 @@ else
 fi
 chmod 755 "$EXECUTABLE"
 cp "$INFO_PLIST" "$STAGED_APP/Contents/Info.plist"
-cp "$PROJECT_ROOT/Packaging/AppIcon.icns" "$STAGED_APP/Contents/Resources/AppIcon.icns"
+cp "$PROJECT_ROOT/apps/macos/Packaging/AppIcon.icns" "$STAGED_APP/Contents/Resources/AppIcon.icns"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$STAGED_APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$STAGED_APP/Contents/Info.plist"
 plutil -lint "$STAGED_APP/Contents/Info.plist"

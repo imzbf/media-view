@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/strukturag/libheif",
+  "commit": "12a259a5882dd99d45ec5fc77e296a3b620d1e2e",
+  "files": [
+    "tests/data/rainbow-451x461.heic",
+    "tests/data/with-alpha-512x512.heic"
+  ],
+  "notice": "Synthetic upstream HEIC regression fixtures. Original repository COPYING is included."
+}

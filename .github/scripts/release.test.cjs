@@ -3,7 +3,7 @@ const { createHash } = require('node:crypto');
 const { mkdir, mkdtemp, rm, writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
 const test = require('node:test');
-const { stableVersion, resolveReleaseTarget, publishRelease } = require('./release.cjs');
+const { stableVersion, resolveReleaseTarget, publishRelease, readManifest, expectedArtifacts, contentType } = require('./release.cjs');
 
 const tag = 'v1.2.3';
 const commit = 'a'.repeat(40);
@@ -42,12 +42,12 @@ test('manual releases require an explicit stable tag instead of the selected wor
     }
 });
 
-async function fixture(t, context = push()) {
+async function fixture(t, context = push(), manifest = null) {
     const root = join(__dirname, '../../.build');
     await mkdir(root, { recursive: true });
     const dir = await mkdtemp(join(root, 'release-test.'));
     t.after(() => rm(dir, { recursive: true, force: true }));
-    for (const name of [arm, intel]) await writeFile(join(dir, name), `disk image: ${name}`);
+    for (const name of expectedArtifacts('1.2.3', manifest)) await writeFile(join(dir, name), `build artifact: ${name}`);
 
     const state = { release: null, assets: [], writes: [], sha: commit };
     let nextId = 1;
@@ -64,7 +64,8 @@ async function fixture(t, context = push()) {
             state.writes.push('draft');
             return { data: { ...state.release } };
         },
-        uploadReleaseAsset({ name, data }) {
+        uploadReleaseAsset({ name, data, headers }) {
+            assert.equal(headers['content-type'], contentType(name));
             assert.equal(state.release.draft, true);
             assert.ok(!state.assets.some(a => a.name === name));
             state.writes.push(`upload ${name}`);
@@ -85,8 +86,44 @@ async function fixture(t, context = push()) {
         },
     };
     const github = { rest: { repos: api }, paginate: (method, params) => method(params) };
-    return { dir, state, api, github, run: () => publishRelease({ github, context, commit, directory: dir }) };
+    return { dir, state, api, github, run: () => publishRelease({ github, context, commit, directory: dir, manifest }) };
 }
+
+const crossPlatformManifest = { schemaVersion: 1, platforms: ['macos-arm64', 'macos-x86_64', 'windows-x64'] };
+
+test('publishes all four verified artifacts with platform-specific content types', async t => {
+    const { run, state } = await fixture(t, push(), crossPlatformManifest);
+    await run();
+    assert.equal(state.assets.length, 4);
+    assert.equal(state.release.draft, false);
+    assert.match(state.release.body, /Windows 10 22H2/);
+    for (const asset of state.assets) assert.ok(state.release.body.includes(asset.name));
+    state.writes.length = 0;
+    await run();
+    assert.deepEqual(state.writes, []);
+});
+
+test('a missing Windows installer prevents any release mutation', async t => {
+    const { run, state, dir } = await fixture(t, push(), crossPlatformManifest);
+    await rm(join(dir, 'MediaView-1.2.3-windows-x64-setup.exe'));
+    await assert.rejects(run, /Expected exactly/);
+    assert.deepEqual(state.writes, []);
+});
+
+test('an interrupted four-artifact draft resumes without replacing verified assets', async t => {
+    const { run, state, api } = await fixture(t, manual(), crossPlatformManifest);
+    const upload = api.uploadReleaseAsset;
+    api.uploadReleaseAsset = params => {
+        if (params.name.endsWith('.exe')) throw new Error('upload interrupted');
+        return upload(params);
+    };
+    await assert.rejects(run, /interrupted/);
+    assert.equal(state.assets.length, 3);
+    state.writes.length = 0;
+    api.uploadReleaseAsset = upload;
+    await run();
+    assert.deepEqual(state.writes, ['upload MediaView-1.2.3-windows-x64-setup.exe', 'publish']);
+});
 
 test('manual recovery pins the existing tag even when workflow code has a newer commit', async t => {
     const { github } = await fixture(t);

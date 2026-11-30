@@ -3,7 +3,40 @@ const { readdir, readFile } = require('node:fs/promises');
 const { join } = require('node:path');
 
 const installNote = '选择对应的 DMG（Apple Silicon：arm64，Intel：x86_64），打开后将 MediaView 拖入 Applications。应用仅使用 ad-hoc 签名，未经 Developer ID 签名或 Apple 公证，macOS 首次打开时可能显示安全提示。';
+const windowsInstallNote = 'Windows 10 22H2 / Windows 11 x64：选择 windows-x64-setup.exe 按用户安装，或解压 windows-x64.zip 后运行 MediaView.exe。系统要求及媒体格式支持请参阅该标签中的 README。';
 const checksumHeading = '### SHA-256';
+
+function validateManifest(manifest) {
+    if (manifest === null) return;
+    const required = ['macos-arm64', 'macos-x86_64', 'windows-x64'];
+    if (!manifest || manifest.schemaVersion !== 1 || !Array.isArray(manifest.platforms) ||
+        manifest.platforms.length !== required.length || !required.every(p => manifest.platforms.includes(p))) {
+        throw new Error('Invalid release manifest; expected schemaVersion 1 and all three platforms.');
+    }
+}
+
+async function readManifest(sourceDirectory) {
+    let content;
+    try { content = await readFile(join(sourceDirectory, 'release-manifest.json'), 'utf8'); }
+    catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+    const manifest = JSON.parse(content);
+    if (manifest === null) throw new Error('Invalid release manifest: null is not a manifest.');
+    validateManifest(manifest);
+    return manifest;
+}
+
+function expectedArtifacts(version, manifest = null) {
+    validateManifest(manifest);
+    const names = ['arm64', 'x86_64'].map(arch => `MediaView-${version}-${arch}.dmg`);
+    if (manifest) names.push(`MediaView-${version}-windows-x64.zip`, `MediaView-${version}-windows-x64-setup.exe`);
+    return names;
+}
+
+function contentType(name) {
+    if (name.endsWith('.dmg')) return 'application/x-apple-diskimage';
+    if (name.endsWith('.zip')) return 'application/zip';
+    return 'application/vnd.microsoft.portable-executable';
+}
 
 function stableVersion({ eventName, ref, payload }) {
     let tag;
@@ -38,11 +71,12 @@ function matches(asset, file) {
     return asset?.state === 'uploaded' && asset.size === file.data.length && asset.digest === file.digest;
 }
 
-async function publishRelease({ github, context, commit, directory }) {
+async function publishRelease({ github, context, commit, directory, manifest = null }) {
     const version = stableVersion(context);
     if (!version) throw new Error('Expected a stable release tag from a new push or a manual release.');
     const tag = `v${version}`;
-    const names = ['arm64', 'x86_64'].map(arch => `MediaView-${version}-${arch}.dmg`);
+    const names = expectedArtifacts(version, manifest);
+    const releaseInstallNote = manifest ? `${installNote}\n\n${windowsInstallNote}` : installNote;
     const entries = await readdir(directory, { withFileTypes: true });
     if (entries.length !== names.length || entries.some(e => !e.isFile() || !names.includes(e.name))) {
         throw new Error(`Expected exactly these build artifacts: ${names.join(', ')}`);
@@ -67,7 +101,7 @@ async function publishRelease({ github, context, commit, directory }) {
     if (releases.length > 1) throw new Error(`Multiple releases for ${tag}; inspect them manually.`);
     const release = releases[0] ?? (await api.createRelease({
         ...repo, tag_name: tag, target_commitish: commit, name: `MediaView ${tag}`,
-        draft: true, prerelease: false, body: installNote,
+        draft: true, prerelease: false, body: releaseInstallNote,
     })).data;
     const params = { ...repo, release_id: release.id };
     const listAssets = () => github.paginate(api.listReleaseAssets, { ...params, per_page: 100 });
@@ -104,7 +138,7 @@ async function publishRelease({ github, context, commit, directory }) {
         }
         await checkDraft();
         await api.uploadReleaseAsset({ ...params, name: file.name, data: file.data,
-            headers: { 'content-type': 'application/x-apple-diskimage', 'content-length': file.data.length },
+            headers: { 'content-type': contentType(file.name), 'content-length': file.data.length },
         });
     }
 
@@ -114,10 +148,10 @@ async function publishRelease({ github, context, commit, directory }) {
     }
     await checkTag();
     const draft = await checkDraft();
-    const notes = draft.body?.includes(installNote) ? draft.body : [draft.body, installNote].filter(Boolean).join('\n\n');
+    const notes = draft.body?.includes(releaseInstallNote) ? draft.body : [draft.body, releaseInstallNote].filter(Boolean).join('\n\n');
     const body = `${notes}\n\n${checksumHeading}\n\n\`\`\`text\n${files.map(checksumLine).join('\n')}\n\`\`\``;
     await api.updateRelease({ ...params, draft: false, prerelease: false, body });
     return `Published ${tag}: ${names.join(', ')}`;
 }
 
-module.exports = { stableVersion, resolveReleaseTarget, publishRelease };
+module.exports = { stableVersion, resolveReleaseTarget, publishRelease, readManifest, expectedArtifacts, contentType };
