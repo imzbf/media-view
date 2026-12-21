@@ -17,9 +17,13 @@ final class DuplicatePreviewController: NSViewController {
         view = canvas
         canvas.showStatus(title: "选择一个版本预览", detail: "照片可缩放查看，视频可播放核对。")
         canvas.onToggleVideoPlayback = { [weak self] in self?.video.togglePlayback() }
-        canvas.onActualSize = { [weak self] in
-            guard let self, self.image?.isFullResolution == false else { return }
-            self.load(quality: .original, preservingImage: true)
+        canvas.onResolutionRequested = { [weak self] scale in
+            guard let self, self.task == nil, self.image?.needsOriginal(at: scale) == true else { return }
+            if self.gif.animation != nil {
+                self.gif.changeQuality(to: .original)
+            } else {
+                self.load(quality: .original, preservingImage: true)
+            }
         }
         video.onStateChanged = { [weak self] in
             guard let self, self.video.url == self.url else { return }
@@ -30,7 +34,10 @@ final class DuplicatePreviewController: NSViewController {
             default: break
             }
         }
-        gif.onFrame = { [weak self] in self?.canvas.displayFrame($0) }
+        gif.onFrame = { [weak self] frame in
+            self?.image = frame
+            self?.canvas.displayFrame(frame)
+        }
         gif.onFailure = { [weak self] in self?.canvas.showNotice($0.localizedDescription) }
     }
 
@@ -60,6 +67,8 @@ final class DuplicatePreviewController: NSViewController {
         canvas.setLoadingIndicatorVisible(true)
         task = Task { [weak self] in
             guard let self else { return }
+            // 连续放大共用在途请求；切换版本后旧任务不能清除新任务。
+            defer { if self.request == id { self.task = nil } }
             do {
                 let image = try await self.decoder.load(url, quality: quality)
                 try Task.checkCancellation()
@@ -73,6 +82,10 @@ final class DuplicatePreviewController: NSViewController {
             } catch {
                 guard !Task.isCancelled, self.request == id else { return }
                 self.canvas.setLoadingIndicatorVisible(false)
+                if preservingImage {
+                    self.canvas.showNotice("原图加载失败：\(error.localizedDescription)。仍显示预览图。")
+                    return
+                }
                 self.canvas.showStatus(title: "无法预览这个版本", detail: error.localizedDescription,
                     symbol: "exclamationmark.triangle")
             }

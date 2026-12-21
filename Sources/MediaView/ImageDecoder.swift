@@ -20,6 +20,14 @@ struct DecodedImage: @unchecked Sendable {
     let isFullResolution: Bool
     var animation: GIFAnimation? = nil
     var memoryCost: Int { image.bytesPerRow * image.height }
+
+    /// 长图在远低于 100% 时就可能放大了预览位图。按实际解码的长边比较，
+    /// 不受窗口裁切、旋转或缩略图短边取整的影响。
+    func needsOriginal(at pixelScale: CGFloat) -> Bool {
+        guard !isFullResolution else { return false }
+        let requiredPixels = max(pixelSize.width, pixelSize.height) * pixelScale
+        return pixelScale >= 1 || requiredPixels > CGFloat(max(image.width, image.height))
+    }
 }
 
 /// 请求用途同时决定取消域和队列；缩略条不能通过加载缩略图替换当前主图。

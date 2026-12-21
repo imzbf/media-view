@@ -30,6 +30,34 @@ final class DuplicateViewerTests: FixtureTestCase {
     }
 
     @Test
+    func testPreviewZoomRetainsBitmapOnFailureAndCanRetryAtActualSize() async throws {
+        _ = NSApplication.shared
+        let file = try writeImage("long.png", width: 128, height: 4096)
+        let preview = DuplicatePreviewController()
+        defer { preview.stop() }
+        preview.show(file)
+        preview.canvas.layout()
+        try await waitUntil { preview.canvas.geometry.hasImage }
+        let layer = try #require(preview.canvas.layer?.sublayers?.first)
+        let bitmap = try #require(layer.contents as! CGImage?)
+        try #require(bitmap.height < 4096)
+
+        // 复核期间原文件可能被移走，自动提高清晰度失败也不能清空正在对比的预览。
+        try FileManager.default.removeItem(at: file)
+        preview.canvas.zoom(by: 0.75 / preview.canvas.geometry.pixelScale)
+        try await waitUntil {
+            preview.canvas.subviews.compactMap { $0 as? NSTextField }.contains { $0.stringValue.contains("原图加载失败") }
+        }
+        #expect((layer.contents as! CGImage?) === bitmap)
+        #expect(preview.canvas.geometry.mode == .custom)
+
+        try writeImage("long.png", width: 128, height: 4096)
+        preview.canvas.actualSize()
+        try await waitUntil { (layer.contents as! CGImage?)?.height == 4096 }
+        #expect(preview.canvas.geometry.mode == .actualSize)
+    }
+
+    @Test
     func testCheckIncludesSubdirectoriesAndRestoresBrowsingScopeAndPhoto() async throws {
         let photo = try writeDuplicatePhoto("original.jpg")
         try makeFile("other-phone/copy.jpg", data: Data(contentsOf: photo))

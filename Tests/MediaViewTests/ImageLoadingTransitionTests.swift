@@ -5,6 +5,61 @@ import Testing
 @Suite(.serialized)
 @MainActor
 final class ImageLoadingTransitionTests: FixtureTestCase {
+    @Test
+    func testWheelZoomUpgradesLongPreviewOnceWithoutMovingTheImage() async throws {
+        _ = NSApplication.shared
+        let url = try makeFile("long.png")
+        let size = CGSize(width: 3164, height: 18472)
+        let preview = DecodedImage(image: try testBitmap(width: 526, height: 3072), pixelSize: size,
+                                   isFullResolution: false)
+        // 用不同颜色标记原图返回，不必为每次测试分配 5800 万像素的位图。
+        let original = DecodedImage(image: try testBitmap(red: 0, blue: 1), pixelSize: size,
+                                    isFullResolution: true)
+        let requests = DecodeRecorder()
+        let gate = DispatchSemaphore(value: 0)
+        let decoder = ImageDecoder { request, _ in
+            if case .mainImage(let url, .original) = request {
+                requests.record(url)
+                _ = gate.wait(timeout: .now() + 5)
+                return original
+            }
+            return preview
+        }
+        let viewer = MediaViewerController(decoder: decoder)
+        let window = NSWindow(contentRect: viewer.canvas.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = viewer
+        defer { gate.signal(); viewer.closeLibrary(); window.close() }
+        viewer.open([url])
+        try await waitUntil { !viewer.isScanning && !viewer.isLoading && viewer.hasImage }
+        viewer.view.layoutSubtreeIfNeeded()
+        let canvas = viewer.canvas
+        let layer = try #require(canvas.layer?.sublayers?.first)
+        let event = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .line,
+                                        wheelCount: 1, wheel1: 4, wheel2: 0, wheel3: 0))
+        let wheel = try #require(NSEvent(cgEvent: event))
+
+        // 16% 时预览仍够用，下一次滚动就会超过 3072 像素，不能等到 100% 才升级。
+        canvas.zoom(by: 0.16 / canvas.geometry.pixelScale)
+        #expect(!viewer.isLoading && requests.urls.isEmpty)
+        canvas.scrollWheel(with: wheel)
+        #expect(canvas.geometry.pixelScale < 1)
+        try await waitUntil { !requests.urls.isEmpty }
+        canvas.scrollWheel(with: wheel)
+        canvas.rotate(clockwise: true)
+        canvas.mirror(horizontal: true)
+        let before = canvas.geometry
+        #expect((layer.contents as! CGImage?) === preview.image)
+        gate.signal()
+        try await waitUntil { !viewer.isLoading }
+        #expect(requests.urls == [url])
+        #expect((layer.contents as! CGImage?) === original.image)
+        #expect(canvas.geometry.scale == before.scale && canvas.geometry.offset == before.offset)
+        #expect(canvas.geometry.orientation == before.orientation && canvas.geometry.mode == .custom)
+        canvas.zoom(by: 4)
+        #expect(!viewer.isLoading)
+    }
+
     @Test(arguments: [false, true])
     func testFastAndCachedSwitchesNeverShowLoadingIndicator(warmCache: Bool) async throws {
         _ = NSApplication.shared

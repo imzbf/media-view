@@ -203,7 +203,7 @@ final class MediaViewerController: NSViewController, NSMenuItemValidation {
             if self.showsInfo { self.toggleInfo(); return true }
             return false
         }
-        canvas.onActualSize = { [weak self] in self?.loadOriginal() }
+        canvas.onResolutionRequested = { [weak self] in self?.loadOriginalIfNeeded(at: $0) }
         canvas.onZoomChanged = { [weak self] in self?.updateTitle() }
         canvas.onDisplayChanged = { [weak self] in self?.scheduleDisplayRefresh() }
         canvas.onToggleVideoPlayback = { [weak self] in self?.videoPlayback.togglePlayback() }
@@ -635,14 +635,15 @@ final class MediaViewerController: NSViewController, NSMenuItemValidation {
         }
     }
 
-    private func loadOriginal() {
-        guard hasImage else { return }
+    private func loadOriginalIfNeeded(at pixelScale: CGFloat) {
+        guard !isOpening, displayedImage?.needsOriginal(at: pixelScale) == true else { return }
+        // 原图返回前仍显示预览，连续滚动不能反复取消并重启同一个解码请求。
+        if isLoading && requestedQuality == .original { return }
         if playback.animation != nil {
             requestedQuality = .original
             playback.changeQuality(to: .original)
             return
         }
-        guard displayedImage?.isFullResolution != true else { return }
         loadCurrent(quality: .original, preservingImage: true)
     }
 
@@ -1006,7 +1007,7 @@ final class MediaViewerController: NSViewController, NSMenuItemValidation {
             window.title = "\(url.lastPathComponent) — \(index + 1) / \(images.count)\(activity)"
             window.representedURL = url
             if let image = displayedImage {
-                let percent = Int((canvas.geometry.scale * canvas.geometry.backingScale * 100).rounded())
+                let percent = Int((canvas.geometry.pixelScale * 100).rounded())
                 window.subtitle = "\(Int(image.pixelSize.width)) × \(Int(image.pixelSize.height)) · \(percent)%"
             } else if hasVideo, let info = videoPlayback.info {
                 window.subtitle = "\(Int(info.pixelSize.width.rounded())) × \(Int(info.pixelSize.height.rounded())) · \(info.durationText)"

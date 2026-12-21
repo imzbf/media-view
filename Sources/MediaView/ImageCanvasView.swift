@@ -7,7 +7,8 @@ final class ImageCanvasView: NSView {
     var onOpenFiles: (([URL]) -> Void)?
     var onOpenPanel: (() -> Void)?
     var onNavigate: ((Int) -> Void)?
-    var onActualSize: (() -> Void)?
+    /// 只在用户放大或切到原始尺寸时检查清晰度，避免平移、布局和换帧触发解码。
+    var onResolutionRequested: ((CGFloat) -> Void)?
     var onZoomChanged: (() -> Void)?
     var onDisplayChanged: (() -> Void)?
     var onContextMenu: (() -> NSMenu?)?
@@ -250,7 +251,7 @@ final class ImageCanvasView: NSView {
         guard geometry.hasImage else { return }
         geometry.actualSize()
         updateImageLayer()
-        onActualSize?()
+        onResolutionRequested?(geometry.pixelScale)
     }
 
     func zoom(by factor: CGFloat) {
@@ -273,8 +274,12 @@ final class ImageCanvasView: NSView {
     }
 
     private func zoom(by factor: CGFloat, at anchor: CGPoint) {
+        let previousScale = geometry.scale
         geometry.zoom(by: factor, around: anchor)
         updateImageLayer()
+        if geometry.scale > previousScale {
+            onResolutionRequested?(geometry.pixelScale)
+        }
     }
 
     override func layout() {
@@ -305,7 +310,7 @@ final class ImageCanvasView: NSView {
         imageLayer.contentsScale = window?.backingScaleFactor ?? 1
         CATransaction.commit()
         setAccessibilityValue(geometry.hasImage
-            ? "\(Int((geometry.scale * geometry.backingScale * 100).rounded()))%" : nil)
+            ? "\(Int((geometry.pixelScale * 100).rounded()))%" : nil)
         // 抓取期间整个画布都是闭手光标；松开时再按最终图片位置更新热区。
         if pan == nil { window?.invalidateCursorRects(for: self) }
         onZoomChanged?()

@@ -15,6 +15,9 @@ struct CanvasGeometry {
     let minimumVisibleMargin: CGFloat = 32
 
     var hasImage: Bool { imageSize.width > 0 && imageSize.height > 0 }
+    /// 屏幕物理像素与原图像素之比，原始尺寸在 Retina 和普通显示器上均为 1。
+    var pixelScale: CGFloat { scale * backingScale }
+
     /// 方向矩阵只包含整数的四分之一圈与镜像；边界计算不受三角函数舍入误差影响。
     var orientedImageSize: CGSize {
         CGSize(width: abs(orientation.a) * imageSize.width + abs(orientation.c) * imageSize.height,
